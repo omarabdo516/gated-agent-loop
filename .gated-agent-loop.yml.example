@@ -1,0 +1,39 @@
+# .gated-agent-loop.yml — per-repo config. Copy to `.gated-agent-loop.yml` and edit.
+# Only `gate` is required. Everything else is opt-in; absent = plain single-model loop.
+
+# (required) deterministic verify command. Non-zero exit = the loop reloops.
+gate: pnpm tsc --noEmit && pnpm build && pnpm test
+
+# --- Executor: the CHEAP model that does the typing. Pick ONE of these two ---
+
+# Single model (default is plain `claude` if you set nothing):
+# executor: claude --model sonnet
+
+# OR an escalation ladder (cheapest first). The loop starts at the floor and
+# climbs after ESCALATE_AFTER (default 2) unproductive iterations.
+# Any CLI works here — e.g. a `claude-glm` wrapper for GLM-5.2 as the cheapest floor.
+escalation: claude --model sonnet, claude --model opus
+
+# --- Reviewer: the STRONG model behind the cheap executor (the headline feature) ---
+# A fresh, read-only, stronger model reads ONLY the task's diff vs its acceptance
+# criteria. Reject → git reset --hard + reloop. Omit to disable review.
+# This is where the quality comes from — don't pay top-tier to write, pay it to review.
+reviewer: claude --model opus
+reviewer_retries: 2
+
+# --- Optional hardening ---
+
+# Hand the executor a read-only MCP server (e.g. live library docs) so it reads
+# real APIs instead of guessing. The reviewer stays no-MCP.
+# executor_mcp: context7.mcp.json
+
+# Freeze spec-derived files (tests/contracts) the executor must not edit, so
+# test-gaming is structurally impossible.
+# protect: (^|/)specs/[^/]+/contracts/
+
+# Cap the per-call agentic grind (the real cost driver). Omit = uncapped.
+# max_turns: 50
+
+# A "done" task must change at least this many substantive lines, blocking a
+# trivial no-op commit from claiming success. Omit = off.
+# min_diff_lines: 4

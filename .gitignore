@@ -1,0 +1,7 @@
+# loop runtime state (per-repo, never committed)
+.gated-agent-loop/
+.gated-agent-loop.yml
+
+# os / editor noise
+.DS_Store
+node_modules/
